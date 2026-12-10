@@ -1,2 +1,52 @@
-# render-remotion-pc
-render-remotion-pc
+# Render Remotion PC
+
+Versi Windows dari [Render Remotion Mobile](https://github.com/overain/Render-Remotion-Mobile).
+Pilih ZIP proyek Remotion → render → MP4 (H.264 + AAC) di PC. ZIP yang dipakai **sama persis** dengan versi HP
+(Remotion 4.0.541, paket yang sama), jadi skill/aturan `remotion-mobile`, `roblox-remotion`, dan `sejarah-video` tetap berlaku.
+
+## Cara kerja
+
+Mesin render (`engine/engine.js`) disalin dari versi Android: Babel + `@remotion/web-renderer` (WebCodecs).
+Di PC ia berjalan di jendela Chromium tersembunyi (Electron). Node.js menggantikan peran Kotlin:
+ekstrak ZIP, menyajikan berkas proyek lewat server lokal `127.0.0.1`, menulis MP4 bertahap ke disk, dan menyimpan cache font Google.
+Tidak perlu memasang Node, Chrome, atau FFmpeg untuk memakai .exe.
+
+## Membuat .exe lewat GitHub (tanpa memasang apa pun)
+
+1. Buat repo baru (mis. `Render-Remotion-PC`) dan unggah seluruh isi folder ini.
+2. Tab **Actions** → workflow **Build EXE** berjalan otomatis (atau *Run workflow*).
+3. Setelah ±5 menit unduh artefak **RenderRemotionPC-exe**:
+   - `RenderRemotionPC-1.0.0-portable.exe` — satu file, langsung jalan (tanpa instalasi)
+   - `RenderRemotionPC-1.0.0-nsis.exe` — installer (startup lebih cepat)
+
+Untuk melampirkan ke Release: buat tag `v1.0.0` (atau publish release), .exe ikut terunggah.
+
+## Build lokal (opsional)
+
+```
+npm install
+npm start        # jalankan langsung
+npm run dist     # hasil di dist/ (jalankan di Windows)
+```
+
+## Memperbarui mesin render
+
+Setelah `engine/` di repo HP diperbarui:
+
+```
+npm run sync-engine -- ../Render-Remotion-Mobile
+```
+
+## Memakai aplikasi
+
+1. Seret ZIP ke jendela (atau **Pilih file ZIP**). Paket yang tidak didukung dilaporkan sebelum render.
+2. Pilih komposisi, resolusi (100/75/50%), kualitas, dan opsi **Efek ringan** (lewati `drop-shadow`/`blur` CSS).
+3. **Mulai render**. Bisa dijeda atau dibatalkan. Hasil masuk ke `Videos\Render Remotion PC` (bisa diubah).
+4. Log tersimpan di `%APPDATA%\Render Remotion PC\render.log`; tombol **Salin log** ada di bawah jendela.
+
+Hal yang berbeda dari versi HP: render satu kali jalan (tanpa segmen), audio langsung digabung ke MP4,
+tidak ada penjaga suhu/layar overlay. Encoder memakai hardware bila PC mendukung (GPU Intel/NVIDIA/AMD), jika tidak memakai software.
+
+## Persyaratan
+
+Windows 10/11 64-bit. RAM 8 GB cukup untuk Shorts 1080×1920; untuk video panjang atau adegan three.js berat, pakai skala 75%/50% bila mesin berhenti mendadak.

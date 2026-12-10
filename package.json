@@ -1,0 +1,36 @@
+{
+  "name": "render-remotion-pc",
+  "version": "1.0.0",
+  "description": "Render ZIP proyek Remotion menjadi MP4 di PC (Windows). Versi PC dari Render Remotion Mobile.",
+  "author": "overain",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "sync-engine": "node scripts/sync-engine.mjs",
+    "dist": "electron-builder --win --x64"
+  },
+  "dependencies": {
+    "yauzl": "^3.2.0"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.overain.renderremotionpc",
+    "productName": "Render Remotion PC",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload-engine.js", "preload-ui.js", "ui/**/*", "package.json"],
+    "extraResources": [{ "from": "engine", "to": "engine" }],
+    "asar": true,
+    "win": {
+      "target": [
+        { "target": "portable", "arch": ["x64"] },
+        { "target": "nsis", "arch": ["x64"] }
+      ],
+      "artifactName": "RenderRemotionPC-${version}-${target}.${ext}"
+    },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "perMachine": false }
+  }
+}

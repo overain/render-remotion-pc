@@ -1,0 +1,53 @@
+:root { --bg:#0b0d12; --card:#141822; --line:#262c3a; --txt:#e8ebf2; --sub:#8b93a7; --acc:#6c8cff; --acc2:#8a6cff; --ok:#3ecf8e; --bad:#ff5d6c; }
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; background:var(--bg); color:var(--txt); font:14px/1.45 "Segoe UI",system-ui,sans-serif; }
+header { display:flex; justify-content:space-between; align-items:center; padding:14px 22px; border-bottom:1px solid var(--line); }
+.brand { font-size:16px; letter-spacing:.2px; display:flex; align-items:center; gap:10px; }
+.brand b { color:var(--acc); }
+.dot { width:10px; height:10px; border-radius:50%; background:linear-gradient(135deg,var(--acc),var(--acc2)); }
+.hint,.sub { color:var(--sub); font-size:12px; }
+main { padding:18px 22px 22px; display:flex; flex-direction:column; gap:14px; max-width:980px; margin:0 auto; }
+.hidden { display:none !important; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; display:flex; flex-direction:column; gap:14px; }
+.drop { border:2px dashed #34405a; border-radius:16px; padding:36px 20px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:10px; background:#0f131c; transition:.15s; }
+.drop.over { border-color:var(--acc); background:#121a2e; }
+.drop-title { font-size:18px; font-weight:600; }
+.drop-sub { color:var(--sub); }
+.drop-sub.small { font-size:12px; max-width:520px; }
+code { background:#1b2130; padding:1px 5px; border-radius:5px; font-size:12px; }
+.msg { min-height:18px; color:var(--sub); font-size:13px; }
+.msg.err { color:var(--bad); white-space:pre-wrap; max-width:640px; }
+.row { display:flex; align-items:center; gap:10px; }
+.row.between { justify-content:space-between; }
+.row.end { justify-content:flex-end; }
+.row.gap { gap:8px; }
+.row.top { margin-top:6px; }
+.label { color:var(--sub); font-size:12px; text-transform:uppercase; letter-spacing:.6px; }
+.big { font-size:18px; font-weight:600; word-break:break-all; }
+.grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px 16px; }
+label { display:flex; flex-direction:column; gap:5px; color:var(--sub); font-size:12px; }
+select,input[type=text],input[type=number] { background:#0e1220; color:var(--txt); border:1px solid var(--line); border-radius:9px; padding:8px 10px; font:inherit; width:100%; }
+select:focus,input:focus { outline:1px solid var(--acc); }
+.range { display:flex; gap:8px; align-items:center; }
+.range span { color:var(--sub); }
+.checks { display:flex; gap:22px; flex-wrap:wrap; }
+.chk { flex-direction:row; align-items:center; gap:8px; color:var(--txt); font-size:13px; }
+.chk.small { font-size:12px; color:var(--sub); }
+.chk input { width:auto; accent-color:var(--acc); }
+.btn { border:1px solid var(--line); background:#1b2130; color:var(--txt); padding:8px 14px; border-radius:10px; font:inherit; cursor:pointer; white-space:nowrap; }
+.btn:hover { border-color:#3a4560; }
+.btn.primary { background:linear-gradient(135deg,var(--acc),var(--acc2)); border:none; color:#fff; font-weight:600; }
+.btn.primary:disabled { opacity:.45; cursor:default; }
+.btn.danger { background:#2a1620; border-color:#4a2230; color:#ff8a96; }
+.btn.ghost { background:transparent; }
+.btn.small { padding:4px 10px; font-size:12px; }
+.big-btn { padding:11px 26px; font-size:15px; }
+.bar { height:12px; background:#0e1220; border-radius:99px; overflow:hidden; border:1px solid var(--line); }
+#barFill { height:100%; width:0; background:linear-gradient(90deg,var(--acc),var(--acc2)); transition:width .25s; }
+.stats { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; }
+.stats div { display:flex; flex-direction:column; background:#0e1220; border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
+.stats .k { color:var(--sub); font-size:11px; }
+.stats span:last-child { font-variant-numeric:tabular-nums; font-weight:600; }
+.logcard pre { margin:0; max-height:200px; overflow:auto; background:#0a0d14; border:1px solid var(--line); border-radius:10px; padding:10px; font:12px/1.5 Consolas,monospace; color:#aab3c8; white-space:pre-wrap; word-break:break-word; }
+.logcard pre .e { color:var(--bad); } .logcard pre .w { color:#f0c060; }
+@media (max-width:760px){ .grid{grid-template-columns:1fr;} .stats{grid-template-columns:repeat(3,1fr);} }

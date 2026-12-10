@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:">
+<title>Render Remotion PC</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span> Render Remotion <b>PC</b></div>
+  <div class="hint" id="engineState">Mesin: memulai…</div>
+</header>
+
+<main>
+  <!-- 1. Pilih proyek -->
+  <section id="drop" class="drop">
+    <div class="drop-title">Seret ZIP proyek Remotion ke sini</div>
+    <div class="drop-sub">atau</div>
+    <button id="pick" class="btn primary">Pilih file ZIP…</button>
+    <div class="drop-sub small">ZIP yang sama dengan yang dipakai Render Remotion Mobile (Remotion 4.0.541). <code>node_modules</code> tidak perlu ikut.</div>
+    <div id="importMsg" class="msg"></div>
+  </section>
+
+  <!-- 2. Pengaturan -->
+  <section id="setup" class="card hidden">
+    <div class="row between">
+      <div>
+        <div class="label">Proyek</div>
+        <div id="projName" class="big"></div>
+      </div>
+      <button id="change" class="btn ghost">Ganti ZIP</button>
+    </div>
+
+    <div class="grid">
+      <label>Komposisi
+        <select id="comp"></select>
+        <span id="compInfo" class="sub"></span>
+      </label>
+      <label>Resolusi
+        <select id="scale">
+          <option value="1">100% (asli)</option>
+          <option value="0.75">75%</option>
+          <option value="0.5">50%</option>
+        </select>
+        <span id="outInfo" class="sub"></span>
+      </label>
+      <label>Kualitas
+        <select id="quality">
+          <option value="low">Hemat</option>
+          <option value="medium">Standar</option>
+          <option value="high">Tinggi</option>
+          <option value="very-high">Maks</option>
+        </select>
+      </label>
+      <label>Rentang frame (opsional)
+        <div class="range"><input id="fFrom" type="number" min="0" placeholder="awal"><span>–</span><input id="fTo" type="number" min="0" placeholder="akhir"></div>
+        <span class="sub">Kosongkan untuk merender semuanya</span>
+      </label>
+    </div>
+
+    <div class="checks">
+      <label class="chk"><input id="light" type="checkbox"> Efek ringan <span class="sub">(lewati drop-shadow &amp; blur CSS)</span></label>
+      <label class="chk"><input id="muted" type="checkbox"> Tanpa audio</label>
+    </div>
+
+    <div class="grid">
+      <label>Folder hasil
+        <div class="range"><input id="outDir" type="text" readonly><button id="pickOut" class="btn ghost">Ubah…</button></div>
+      </label>
+      <label>Lisensi Remotion (opsional)
+        <input id="license" type="text" placeholder="kosong = free-license">
+      </label>
+    </div>
+
+    <div class="row end"><button id="start" class="btn primary big-btn" disabled>Mulai render</button></div>
+  </section>
+
+  <!-- 3. Progres -->
+  <section id="run" class="card hidden">
+    <div class="row between">
+      <div>
+        <div class="label" id="runLabel">Merender…</div>
+        <div id="runTitle" class="big"></div>
+      </div>
+      <div class="row gap">
+        <button id="pause" class="btn ghost">Jeda</button>
+        <button id="cancel" class="btn danger">Batalkan</button>
+      </div>
+    </div>
+    <div class="bar"><div id="barFill"></div></div>
+    <div class="stats">
+      <div><span class="k">Progres</span><span id="sPct">0%</span></div>
+      <div><span class="k">Frame</span><span id="sFrames">0 / 0</span></div>
+      <div><span class="k">Kecepatan</span><span id="sSpeed">–</span></div>
+      <div><span class="k">Berlalu</span><span id="sElapsed">0:00</span></div>
+      <div><span class="k">Sisa</span><span id="sEta">–</span></div>
+      <div><span class="k">Encoder</span><span id="sEnc">–</span></div>
+    </div>
+  </section>
+
+  <!-- 4. Hasil -->
+  <section id="result" class="card hidden">
+    <div class="label" id="resLabel">Selesai</div>
+    <div id="resTitle" class="big"></div>
+    <div id="resSub" class="sub"></div>
+    <div class="row gap top">
+      <button id="openVideo" class="btn primary">Putar video</button>
+      <button id="showVideo" class="btn ghost">Tampilkan di folder</button>
+      <button id="again" class="btn ghost">Render lagi</button>
+    </div>
+  </section>
+
+  <!-- Log -->
+  <section class="card logcard">
+    <div class="row between">
+      <div class="label">Log</div>
+      <div class="row gap">
+        <label class="chk small"><input id="dbg" type="checkbox"> Tampilkan jendela mesin</label>
+        <button id="copyLog" class="btn ghost small">Salin log</button>
+        <button id="openLog" class="btn ghost small">Buka file log</button>
+      </div>
+    </div>
+    <pre id="log"></pre>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
