@@ -8,7 +8,7 @@
   "scripts": {
     "start": "electron .",
     "sync-engine": "node scripts/sync-engine.mjs",
-    "dist": "electron-builder --win --x64"
+    "dist": "electron-builder --win --x64 --publish never"
   },
   "dependencies": {
     "yauzl": "^3.2.0"
@@ -28,9 +28,9 @@
       "target": [
         { "target": "portable", "arch": ["x64"] },
         { "target": "nsis", "arch": ["x64"] }
-      ],
-      "artifactName": "RenderRemotionPC-${version}-${target}.${ext}"
+      ]
     },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "perMachine": false }
+    "portable": { "artifactName": "RenderRemotionPC-${version}-portable.${ext}" },
+    "nsis": { "artifactName": "RenderRemotionPC-${version}-setup.${ext}", "oneClick": false, "allowToChangeInstallationDirectory": true, "perMachine": false }
   }
 }
