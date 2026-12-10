@@ -49,7 +49,7 @@ Antrean\
 { "compositionId": "Hello", "scale": 0.75, "quality": "high", "light": false, "muted": false, "frameRange": [0, 299] }
 ```
 
-`"compositionId": "all"` merender semua komposisi dalam ZIP. Cara lain memasukkan ke antrean: tombol **Tambah ZIP** di aplikasi, atau menjalankan `RenderRemotionPC.exe "C:\path\video.zip"` (jika aplikasi sudah terbuka, ZIP ditambahkan ke antrean yang sama).
+`"compositionId": "all"` merender semua komposisi, `["A","B"]` merender beberapa, `"outDir"` mengganti folder hasil untuk ZIP itu. Cara lain memasukkan ke antrean: tombol **Tambah ZIP** di aplikasi, atau menjalankan `RenderRemotionPC.exe "C:\path\video.zip"` (jika aplikasi sudah terbuka, ZIP ditambahkan ke antrean yang sama).
 
 Agar Claude bisa memerintahkan render: di aplikasi desktop Claude, pilih **Add folder** dan hubungkan folder `Antrean` di atas. Setelah itu cukup bilang "render di RemotionPC" — Claude menaruh ZIP ke folder itu, lalu membaca `status.json` dan `Hasil\*.result.json`.
 
@@ -63,10 +63,10 @@ npm run sync-engine -- ../Render-Remotion-Mobile
 
 ## Memakai aplikasi
 
-1. Seret ZIP ke jendela (atau **Pilih file ZIP**). Paket yang tidak didukung dilaporkan sebelum render.
-2. Pilih komposisi, resolusi (100/75/50%), kualitas, dan opsi **Efek ringan** (lewati `drop-shadow`/`blur` CSS).
-3. **Mulai render**. Bisa dijeda atau dibatalkan. Hasil masuk ke `Videos\Render Remotion PC` (bisa diubah).
-4. Log tersimpan di `%APPDATA%\Render Remotion PC\render.log`; tombol **Salin log** ada di bawah jendela.
+- **Proyek**: seret ZIP ke jendela atau pilih file. Pilih satu atau beberapa komposisi, resolusi, kualitas, efek ringan, audio, dan folder hasil, lalu **Render sekarang** atau **Tambah ke antrean**. Proyek bisa ditutup atau diganti kapan saja.
+- **Antrean**: seret beberapa ZIP sekaligus, ubah urutan dengan menyeret baris, ubah folder hasil per item, hapus, batalkan, atau ulangi. Folder hasil antrean dan komposisi bawaan (pertama/semua) diatur di atas tabel.
+- **Status bar** di bawah selalu menampilkan render yang berjalan dengan tombol **Jeda/Lanjutkan** dan **Batalkan**.
+- **Log** dan **Pengaturan** ada di sidebar. Log lengkap: `%APPDATA%\Render Remotion PC\render.log`.
 
 Hal yang berbeda dari versi HP: render satu kali jalan (tanpa segmen), audio langsung digabung ke MP4,
 tidak ada penjaga suhu/layar overlay. Encoder memakai hardware bila PC mendukung (GPU Intel/NVIDIA/AMD), jika tidak memakai software.

@@ -7,139 +7,192 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header>
-  <div class="brand"><span class="dot"></span> Render Remotion <b>PC</b></div>
-  <div class="hint" id="engineState">Mesin: memulai…</div>
-</header>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><path d="M5 17l5-5-5-5M12 19h7"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+  <symbol id="i-zip" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M10 6h1M10 9h1M10 12h1M10 15h1v2h-1z"/></symbol>
+</svg>
 
-<main>
-  <!-- 1. Pilih proyek -->
-  <section id="drop" class="drop">
-    <div class="drop-title">Seret ZIP proyek Remotion ke sini</div>
-    <div class="drop-sub">atau</div>
-    <button id="pick" class="btn primary">Pilih file ZIP…</button>
-    <div class="drop-sub small">ZIP yang sama dengan yang dipakai Render Remotion Mobile (Remotion 4.0.541). <code>node_modules</code> tidak perlu ikut.</div>
-    <div id="importMsg" class="msg"></div>
-  </section>
+<div class="app">
+  <header class="titlebar">
+    <div class="tb-brand"><span class="logo"></span><span>Render Remotion PC</span></div>
+  </header>
 
-  <!-- 2. Pengaturan -->
-  <section id="setup" class="card hidden">
-    <div class="row between">
-      <div>
-        <div class="label">Proyek</div>
-        <div id="projName" class="big"></div>
+  <nav class="sidebar">
+    <button class="nav-item active" data-page="project"><svg><use href="#i-film"/></svg><span>Proyek</span></button>
+    <button class="nav-item" data-page="queue"><svg><use href="#i-list"/></svg><span>Antrean</span><span class="badge hidden" id="qBadge">0</span></button>
+    <button class="nav-item" data-page="log"><svg><use href="#i-term"/></svg><span>Log</span><span class="badge err hidden" id="logBadge">0</span></button>
+    <div class="nav-spacer"></div>
+    <button class="nav-item" data-page="settings"><svg><use href="#i-gear"/></svg><span>Pengaturan</span></button>
+  </nav>
+
+  <main class="content">
+    <!-- PROYEK -->
+    <section class="page" id="page-project">
+      <div class="empty" id="projEmpty">
+        <div class="empty-inner">
+          <div class="empty-icon"><svg><use href="#i-zip"/></svg></div>
+          <h2>Buka proyek Remotion</h2>
+          <p>Seret file ZIP ke jendela ini atau pilih dari komputer. Formatnya sama dengan ZIP untuk Render Remotion Mobile.</p>
+          <div class="empty-actions">
+            <button class="btn primary" id="projPick"><svg><use href="#i-upload"/></svg>Pilih ZIP</button>
+            <button class="btn" id="projPickQueue"><svg><use href="#i-plus"/></svg>Langsung ke antrean</button>
+          </div>
+          <div class="empty-status" id="projStatus"></div>
+        </div>
       </div>
-      <button id="change" class="btn ghost">Ganti ZIP</button>
-    </div>
 
-    <div class="grid">
-      <label>Komposisi
-        <select id="comp"></select>
-        <span id="compInfo" class="sub"></span>
-      </label>
-      <label>Resolusi
-        <select id="scale">
-          <option value="1">100% (asli)</option>
-          <option value="0.75">75%</option>
-          <option value="0.5">50%</option>
-        </select>
-        <span id="outInfo" class="sub"></span>
-      </label>
-      <label>Kualitas
-        <select id="quality">
-          <option value="low">Hemat</option>
-          <option value="medium">Standar</option>
-          <option value="high">Tinggi</option>
-          <option value="very-high">Maks</option>
-        </select>
-      </label>
-      <label>Rentang frame (opsional)
-        <div class="range"><input id="fFrom" type="number" min="0" placeholder="awal"><span>–</span><input id="fTo" type="number" min="0" placeholder="akhir"></div>
-        <span class="sub">Kosongkan untuk merender semuanya</span>
-      </label>
-    </div>
+      <div class="proj hidden" id="projView">
+        <div class="page-head">
+          <div class="ph-main">
+            <h1 id="projName"></h1>
+            <div class="ph-meta" id="projMeta"></div>
+          </div>
+          <div class="ph-actions">
+            <button class="btn" id="projReplace"><svg><use href="#i-upload"/></svg>Ganti ZIP</button>
+            <button class="btn ghost" id="projClose"><svg><use href="#i-x"/></svg>Tutup proyek</button>
+          </div>
+        </div>
+        <div class="proj-body">
+          <div class="pane">
+            <div class="pane-head">
+              <span class="pane-title">Komposisi</span>
+              <label class="check"><input type="checkbox" id="compAll"><span class="box"></span>Pilih semua</label>
+            </div>
+            <div class="table-scroll">
+              <table class="tbl" id="compTable">
+                <thead><tr><th class="c-check"></th><th>ID</th><th>Ukuran</th><th class="num">FPS</th><th class="num">Durasi</th><th class="num">Frame</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
 
-    <div class="checks">
-      <label class="chk"><input id="light" type="checkbox"> Efek ringan <span class="sub">(lewati drop-shadow &amp; blur CSS)</span></label>
-      <label class="chk"><input id="muted" type="checkbox"> Tanpa audio</label>
-    </div>
-
-    <div class="grid">
-      <label>Folder hasil
-        <div class="range"><input id="outDir" type="text" readonly><button id="pickOut" class="btn ghost">Ubah…</button></div>
-      </label>
-      <label>Lisensi Remotion (opsional)
-        <input id="license" type="text" placeholder="kosong = free-license">
-      </label>
-    </div>
-
-    <div class="row end"><button id="start" class="btn primary big-btn" disabled>Mulai render</button></div>
-  </section>
-
-  <!-- 3. Progres -->
-  <section id="run" class="card hidden">
-    <div class="row between">
-      <div>
-        <div class="label" id="runLabel">Merender…</div>
-        <div id="runTitle" class="big"></div>
+          <aside class="inspector">
+            <div class="insp-section">
+              <div class="insp-title">Keluaran</div>
+              <div class="field">
+                <span class="lbl">Resolusi</span>
+                <div class="seg" id="segScale"><button data-v="1">100%</button><button data-v="0.75">75%</button><button data-v="0.5">50%</button></div>
+                <span class="hint" id="outSize"></span>
+              </div>
+              <div class="field">
+                <label class="lbl" for="quality">Kualitas video</label>
+                <select id="quality">
+                  <option value="low">Hemat</option>
+                  <option value="medium">Standar</option>
+                  <option value="high">Tinggi</option>
+                  <option value="very-high">Maksimal</option>
+                </select>
+              </div>
+              <div class="field" id="rangeField">
+                <span class="lbl">Rentang frame</span>
+                <div class="pair"><input id="fFrom" type="number" min="0" placeholder="0"><span>sampai</span><input id="fTo" type="number" min="0" placeholder="akhir"></div>
+                <span class="hint" id="rangeHint">Kosongkan untuk semua frame</span>
+              </div>
+            </div>
+            <div class="insp-section">
+              <label class="switch"><input type="checkbox" id="light"><span class="track"></span><span class="sw-text">Efek ringan<small>Lewati drop-shadow dan blur CSS</small></span></label>
+              <label class="switch"><input type="checkbox" id="muted"><span class="track"></span><span class="sw-text">Tanpa audio</span></label>
+            </div>
+            <div class="insp-section">
+              <span class="lbl">Folder hasil</span>
+              <div class="path-row"><span class="path" id="projOut"></span><button class="icon-btn" id="projOutPick" title="Ubah folder"><svg><use href="#i-folder"/></svg></button></div>
+            </div>
+            <div class="insp-actions">
+              <button class="btn primary block" id="renderNow"><svg><use href="#i-play"/></svg><span>Render sekarang</span></button>
+              <button class="btn block" id="addQueue"><svg><use href="#i-plus"/></svg>Tambah ke antrean</button>
+            </div>
+          </aside>
+        </div>
       </div>
-      <div class="row gap">
-        <button id="pause" class="btn ghost">Jeda</button>
-        <button id="cancel" class="btn danger">Batalkan</button>
-      </div>
-    </div>
-    <div class="bar"><div id="barFill"></div></div>
-    <div class="stats">
-      <div><span class="k">Progres</span><span id="sPct">0%</span></div>
-      <div><span class="k">Frame</span><span id="sFrames">0 / 0</span></div>
-      <div><span class="k">Kecepatan</span><span id="sSpeed">–</span></div>
-      <div><span class="k">Berlalu</span><span id="sElapsed">0:00</span></div>
-      <div><span class="k">Sisa</span><span id="sEta">–</span></div>
-      <div><span class="k">Encoder</span><span id="sEnc">–</span></div>
-    </div>
-  </section>
+    </section>
 
-  <!-- 4. Hasil -->
-  <section id="result" class="card hidden">
-    <div class="label" id="resLabel">Selesai</div>
-    <div id="resTitle" class="big"></div>
-    <div id="resSub" class="sub"></div>
-    <div class="row gap top">
-      <button id="openVideo" class="btn primary">Putar video</button>
-      <button id="showVideo" class="btn ghost">Tampilkan di folder</button>
-      <button id="again" class="btn ghost">Render lagi</button>
-    </div>
-  </section>
+    <!-- ANTREAN -->
+    <section class="page hidden" id="page-queue">
+      <div class="page-head">
+        <div class="ph-main"><h1>Antrean</h1><div class="ph-meta" id="qSummary"></div></div>
+        <div class="ph-actions">
+          <button class="btn" id="qAdd"><svg><use href="#i-plus"/></svg>Tambah ZIP</button>
+          <button class="btn" id="qPause"><svg><use href="#i-pause"/></svg><span>Jeda antrean</span></button>
+          <button class="btn ghost" id="qClear"><svg><use href="#i-trash"/></svg>Hapus yang selesai</button>
+        </div>
+      </div>
+      <div class="qbar">
+        <div class="qbar-item grow"><span class="k">Folder hasil antrean</span><span class="path" id="qOut"></span><button class="icon-btn" id="qOutPick" title="Ubah folder"><svg><use href="#i-folder"/></svg></button><button class="link-btn hidden" id="qOutReset">Kembalikan</button></div>
+        <div class="qbar-item"><span class="k">Komposisi bawaan</span><div class="seg sm" id="segQComps"><button data-v="first">Pertama</button><button data-v="all">Semua</button></div></div>
+        <div class="qbar-item"><span class="k">Folder pantau</span><button class="link-btn" id="qInbox">Buka</button></div>
+      </div>
+      <div class="qwrap" id="qWrap">
+        <table class="tbl qtable" id="qTable">
+          <colgroup><col class="c-grip"><col><col class="c-status"><col class="c-prog"><col class="c-out"><col class="c-act"></colgroup>
+          <thead><tr><th></th><th>ZIP</th><th>Status</th><th>Progres</th><th>Folder hasil</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="q-empty" id="qEmpty">
+          <svg><use href="#i-upload"/></svg>
+          <div>Seret satu atau beberapa ZIP ke sini</div>
+          <small>ZIP yang masuk ke folder pantau juga otomatis muncul di sini</small>
+        </div>
+      </div>
+    </section>
 
-  <!-- Antrean -->
-  <section class="card" id="queueCard">
-    <div class="row between">
-      <div>
-        <div class="label">Antrean (batch)</div>
-        <div class="sub" id="inboxInfo"></div>
+    <!-- LOG -->
+    <section class="page hidden" id="page-log">
+      <div class="page-head">
+        <div class="ph-main"><h1>Log</h1><div class="ph-meta" id="logPath"></div></div>
+        <div class="ph-actions">
+          <div class="seg sm" id="segLog"><button data-v="all">Semua</button><button data-v="warn">Peringatan</button><button data-v="error">Error</button></div>
+          <button class="btn" id="logCopy"><svg><use href="#i-copy"/></svg>Salin log lengkap</button>
+          <button class="btn ghost" id="logOpen"><svg><use href="#i-folder"/></svg>Buka file</button>
+        </div>
       </div>
-      <div class="row gap">
-        <button id="qAdd" class="btn ghost small">Tambah ZIP…</button>
-        <button id="qInbox" class="btn ghost small">Buka folder antrean</button>
-        <button id="qClear" class="btn ghost small">Bersihkan yang selesai</button>
-      </div>
-    </div>
-    <div id="qList" class="qlist"><div class="sub">Belum ada. ZIP yang dimasukkan ke folder antrean otomatis dirender.</div></div>
-  </section>
+      <div class="logview" id="log"></div>
+    </section>
 
-  <!-- Log -->
-  <section class="card logcard">
-    <div class="row between">
-      <div class="label">Log</div>
-      <div class="row gap">
-        <label class="chk small"><input id="dbg" type="checkbox"> Tampilkan jendela mesin</label>
-        <button id="copyLog" class="btn ghost small">Salin log</button>
-        <button id="openLog" class="btn ghost small">Buka file log</button>
+    <!-- PENGATURAN -->
+    <section class="page hidden" id="page-settings">
+      <div class="page-head"><div class="ph-main"><h1>Pengaturan</h1></div></div>
+      <div class="settings">
+        <div class="set-group">
+          <div class="set-row"><div class="set-label">Folder hasil render satuan<small>Dipakai saat merender dari halaman Proyek</small></div><div class="set-ctl"><span class="path" id="setOut"></span><button class="btn sm" id="setOutPick">Ubah</button></div></div>
+          <div class="set-row"><div class="set-label">Folder hasil antrean<small>Bawaan untuk ZIP yang ditambahkan ke antrean</small></div><div class="set-ctl"><span class="path" id="setQOut"></span><button class="btn sm" id="setQOutPick">Ubah</button><button class="btn sm ghost hidden" id="setQOutReset">Kembalikan</button></div></div>
+          <div class="set-row"><div class="set-label">Folder pantau<small>ZIP yang ditaruh di sini (oleh kamu atau Claude) otomatis dirender</small></div><div class="set-ctl"><span class="path" id="setInbox"></span><button class="btn sm" id="setInboxOpen">Buka</button></div></div>
+        </div>
+        <div class="set-group">
+          <div class="set-row"><div class="set-label">Lisensi Remotion<small>Kosongkan untuk free-license</small></div><div class="set-ctl"><input type="text" id="setLicense" placeholder="free-license"></div></div>
+          <div class="set-row"><div class="set-label">Tampilkan jendela mesin<small>Untuk debug: melihat halaman yang sedang dirender</small></div><div class="set-ctl"><label class="switch"><input type="checkbox" id="setEngine"><span class="track"></span></label></div></div>
+        </div>
       </div>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <div class="sb-state"><span class="dot" id="sbDot"></span><span class="sb-text" id="sbText">Siap</span></div>
+    <div class="sb-prog hidden" id="sbProg"><div class="bar"><div class="fill" id="sbFill"></div></div><span class="mono" id="sbPct">0%</span></div>
+    <div class="sb-stats mono" id="sbStats"></div>
+    <div class="sb-actions">
+      <button class="btn sm hidden" id="sbPause"><svg><use href="#i-pause"/></svg><span>Jeda</span></button>
+      <button class="btn sm danger hidden" id="sbCancel"><svg><use href="#i-stop"/></svg>Batalkan</button>
     </div>
-    <pre id="log"></pre>
-  </section>
-</main>
+  </footer>
+
+  <div class="drop-overlay hidden" id="dropOverlay"><div class="do-box"><svg><use href="#i-upload"/></svg><span id="dropText"></span></div></div>
+  <div class="toasts" id="toasts"></div>
+</div>
 <script src="app.js"></script>
 </body>
 </html>
