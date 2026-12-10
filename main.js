@@ -35,6 +35,11 @@ let silentLoad = false; // muat ulang proyek di latar tanpa mengubah antarmuka
 let job = null;         // { fd, tmp, final, comp, opts, startedAt }
 let blocker = null;
 let engineShown = false;
+const waiters = { loaded: null, finished: null };
+let queue = [];         // antrean render
+let running = false;    // antrean sedang berjalan
+let qSeq = 0;
+let cur = null;         // item antrean yang sedang diproses
 
 const settingsFile = () => path.join(app.getPath("userData"), "settings.json");
 const defaults = () => ({ outDir: path.join(app.getPath("videos"), "Render Remotion PC"), quality: "high", scale: 1, light: false, muted: false, licenseKey: "" });
@@ -173,10 +178,12 @@ function createEngine() {
     writeLog("RENDERER MATI: " + d.reason);
     const wasRendering = !!job;
     abortJob();
-    toUi({ type: "error", stage: "engine", message: `Mesin render berhenti (${d.reason}). Coba skala 75% atau 50%, atau tutup aplikasi lain yang memakai GPU/RAM.` });
+    if (waiters.loaded) { const w = waiters.loaded; waiters.loaded = null; w.reject(new Error(`Mesin render berhenti (${d.reason}).`)); }
+    if (waiters.finished) { const w = waiters.finished; waiters.finished = null; w({ type: "error", message: `Mesin render berhenti (${d.reason}). Coba skala 75% atau 50%.` }); }
+    if (!running) toUi({ type: "error", stage: "engine", message: `Mesin render berhenti (${d.reason}). Coba skala 75% atau 50%, atau tutup aplikasi lain yang memakai GPU/RAM.` });
     if (!wasRendering) toUi({ type: "log", level: "error", message: "Mesin dimulai ulang" });
     createEngine();
-    if (project) { silentLoad = true; loadProject(); }
+    if (project && !running) { silentLoad = true; loadProject(); }
   });
   engine.webContents.on("console-message", (ev) => { if (ev.level === "error" || ev.level === 3) writeLog("CONSOLE " + ev.message); });
   engine.loadURL(`http://127.0.0.1:${port}/engine/index.html`);
@@ -208,12 +215,24 @@ function onEngineEvent(o) {
   if (o.type === "log") writeLog(`${o.level}: ${o.message}`);
   if (o.type === "loaded") {
     if (project) project.comps = o.compositions;
+    if (waiters.loaded) { const w = waiters.loaded; waiters.loaded = null; silentLoad = false; w.resolve(o); return; }
     if (silentLoad) { silentLoad = false; writeLog("Proyek dimuat ulang di latar (bersih)"); return; }
   }
-  if (o.type === "error" && o.stage === "load" && silentLoad) silentLoad = false;
+  if (o.type === "error" && o.stage === "load") {
+    silentLoad = false;
+    if (waiters.loaded) { const w = waiters.loaded; waiters.loaded = null; w.reject(new Error(o.message)); return; }
+  }
   if (o.type === "done" || o.type === "cancelled" || (o.type === "error" && o.stage === "render")) {
     const info = finishJob(o);
     if (info) o = { ...o, ...info };
+    if (waiters.finished) { const w = waiters.finished; waiters.finished = null; w(o); return; }
+  }
+  if (running && cur) {
+    // Render antrean: jangan ubah tampilan utama, cukup perbarui item
+    if (o.type === "started") { cur.encoder = o.encoder; cur.total = o.total; cur.size = `${o.width}x${o.height}`; broadcastQueue(); }
+    else if (o.type === "progress") { cur.progress = o.progress; cur.rendered = o.rendered; cur.total = o.total; cur.elapsed = o.elapsed; broadcastQueue(); }
+    else if (o.type === "log") toUi(o);
+    return;
   }
   toUi(o);
 }
@@ -250,7 +269,7 @@ function finishJob(o) {
   } else {
     try { fs.unlinkSync(j.tmp); } catch { /* abaikan */ }
   }
-  setTimeout(reloadEngineAndProject, 300);
+  if (!running) setTimeout(reloadEngineAndProject, 300);
   return result;
 }
 
@@ -370,6 +389,7 @@ ipcMain.handle("pick-zip", async () => {
   return r.canceled ? null : r.filePaths[0];
 });
 ipcMain.handle("import-zip", async (_e, p) => {
+  if (running) return { ok: false, message: "Antrean sedang berjalan. Tunggu selesai dulu." };
   try { return { ok: true, ...(await importZip(p)) }; } catch (e) { writeLog("import gagal: " + e.message); return { ok: false, message: e.message }; }
 });
 ipcMain.handle("pick-outdir", async () => {
@@ -385,7 +405,7 @@ ipcMain.handle("open-log", () => { if (fs.existsSync(logFile())) shell.showItemI
 ipcMain.handle("get-log", () => { try { return fs.readFileSync(logFile(), "utf8"); } catch { return ""; } });
 ipcMain.handle("engine-window", (_e, v) => { engineShown = v; if (engine && !engine.isDestroyed()) { if (v) engine.show(); else engine.hide(); } });
 
-ipcMain.handle("render-start", (_e, o) => {
+function beginRender(o) {
   if (job) return { ok: false, message: "Render sedang berjalan." };
   if (!project || !engineReady) return { ok: false, message: "Mesin belum siap. Tunggu proyek selesai dimuat." };
   const c = (project.comps || []).find((x) => x.id === o.compositionId);
@@ -411,9 +431,164 @@ ipcMain.handle("render-start", (_e, o) => {
   writeLog(`Mulai render ${c.id}: ${c.width}x${c.height} → ${outW}x${outH}, ${c.fps} fps, ${c.durationInFrames} frame, kualitas ${opts.quality}, ringan ${opts.light}, bisu ${opts.muted}`);
   call("render", JSON.stringify(opts));
   return { ok: true, outW, outH, file: final };
+}
+ipcMain.handle("render-start", (_e, o) => {
+  if (running) return { ok: false, message: "Antrean sedang berjalan. Tunggu selesai atau kosongkan antrean." };
+  return beginRender(o);
 });
 ipcMain.handle("render-cancel", () => { call("cancel"); });
 ipcMain.handle("render-pause", (_e, p) => { runJs(`RRM.setPaused(${p ? "true" : "false"})`); });
+
+// ---------- Antrean (batch) + folder pantau ----------
+// Folder pantau: Dokumen\Render Remotion PC\Antrean
+//   *.zip yang masuk otomatis diantrekan (opsional: nama.json di sebelahnya berisi pengaturan).
+//   Hasil MP4 + nama.result.json ada di Hasil\, ZIP dipindah ke Selesai\ atau Gagal\.
+//   status.json selalu berisi keadaan antrean terkini (untuk dibaca Claude).
+const inboxDir = () => path.join(app.getPath("documents"), "Render Remotion PC", "Antrean");
+const sub = (n) => path.join(inboxDir(), n);
+function ensureInbox() { for (const n of ["", "Diproses", "Hasil", "Selesai", "Gagal"]) { try { fs.mkdirSync(sub(n), { recursive: true }); } catch { /* abaikan */ } } }
+
+const publicItem = (q) => ({ id: q.id, name: q.name, status: q.status, source: q.source, current: q.current || "", progress: q.progress || 0, rendered: q.rendered || 0, total: q.total || 0, encoder: q.encoder || "", files: q.files, error: q.error || "", comps: q.compsDone || 0, compsAll: q.compsAll || 0 });
+let lastStatusWrite = 0, statusTimer = null;
+function writeStatus() {
+  statusTimer = null; lastStatusWrite = Date.now();
+  try {
+    fs.writeFileSync(path.join(inboxDir(), "status.json"), JSON.stringify({ updated: new Date().toISOString(), running, queue: queue.map(publicItem) }, null, 2));
+  } catch { /* abaikan */ }
+}
+function broadcastQueue() {
+  if (ui && !ui.isDestroyed()) ui.webContents.send("queue-update", queue.map(publicItem));
+  if (Date.now() - lastStatusWrite > 1000) writeStatus(); else if (!statusTimer) statusTimer = setTimeout(writeStatus, 1000);
+}
+
+function readSidecar(zip) {
+  const j = zip.replace(/\.zip$/i, "") + ".json";
+  try { return JSON.parse(fs.readFileSync(j, "utf8")); } catch { return {}; }
+}
+
+function enqueue(zip, source, extra = {}) {
+  if (!/\.zip$/i.test(zip) || !fs.existsSync(zip)) return null;
+  const item = { id: ++qSeq, zip, name: path.basename(zip), status: "menunggu", source, files: [], extra, startedAt: 0 };
+  queue.push(item);
+  writeLog(`Antrean + ${item.name} (${source})`);
+  broadcastQueue();
+  processQueue();
+  return item;
+}
+
+function waitLoaded(start) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => { if (waiters.loaded) { waiters.loaded = null; reject(new Error("Memuat proyek terlalu lama (lebih dari 5 menit).")); } }, 300000);
+    waiters.loaded = { resolve: (o) => { clearTimeout(t); resolve(o); }, reject: (e) => { clearTimeout(t); reject(e); } };
+    Promise.resolve().then(start).catch((e) => { clearTimeout(t); waiters.loaded = null; reject(e); });
+  });
+}
+function waitRender(o) {
+  return new Promise((resolve) => {
+    waiters.finished = resolve;
+    const r = beginRender(o);
+    if (!r.ok) { waiters.finished = null; resolve({ type: "error", message: r.message }); }
+  });
+}
+
+async function runItem(item) {
+  cur = item;
+  item.startedAt = Date.now();
+  item.status = "memuat"; broadcastQueue();
+  const side = item.extra.sidecar ?? readSidecar(item.zip);
+  const s = { ...readSettings(), ...side };
+  const outDir = item.extra.outDir || (side.outDir) || (item.source === "inbox" ? sub("Hasil") : s.outDir);
+  const loaded = await waitLoaded(() => importZip(item.zip));
+  let ids = loaded.compositions.map((c) => c.id);
+  if (side.compositionId && side.compositionId !== "all") {
+    if (!ids.includes(side.compositionId)) throw new Error(`Komposisi "${side.compositionId}" tidak ada. Yang ada: ${ids.join(", ")}`);
+    ids = [side.compositionId];
+  } else if (!side.compositionId) ids = ids.slice(0, 1); // bawaan: komposisi pertama
+  item.compsAll = ids.length; item.compsDone = 0;
+  for (let i = 0; i < ids.length; i++) {
+    if (i > 0) { item.status = "memuat"; broadcastQueue(); await waitLoaded(() => { createEngine(); loadProject(); }); } // mesin bersih tiap komposisi
+    item.current = ids[i]; item.status = "merender"; item.progress = 0; item.rendered = 0; item.total = 0; broadcastQueue();
+    const r = await waitRender({ compositionId: ids[i], quality: s.quality, scale: s.scale, light: s.light, muted: s.muted, licenseKey: s.licenseKey, frameRange: side.frameRange || null, outDir });
+    if (r.type === "done") { if (r.saveError) throw new Error(r.saveError); item.files.push(r.file); item.compsDone++; }
+    else if (r.type === "cancelled") { item.status = "dibatalkan"; return; }
+    else throw new Error(r.message || "Render gagal");
+  }
+  item.status = "selesai";
+}
+
+function finalizeItem(item) {
+  const secs = Math.round((Date.now() - item.startedAt) / 1000);
+  const result = { status: item.status, zip: item.name, files: item.files, error: item.error || undefined, seconds: secs, finished: new Date().toISOString() };
+  try {
+    const base = item.name.replace(/\.zip$/i, "");
+    if (item.source === "inbox") {
+      fs.writeFileSync(path.join(sub("Hasil"), base + ".result.json"), JSON.stringify(result, null, 2));
+      const dest = path.join(sub(item.status === "selesai" ? "Selesai" : "Gagal"), item.name);
+      fs.rmSync(dest, { force: true });
+      fs.renameSync(item.zip, dest);
+      for (const ext of [".json"]) { const sc = path.join(sub("Diproses"), base + ext); if (fs.existsSync(sc)) fs.renameSync(sc, path.join(sub(item.status === "selesai" ? "Selesai" : "Gagal"), base + ext)); }
+    }
+  } catch (e) { writeLog("finalisasi antrean: " + e.message); }
+}
+
+async function processQueue() {
+  if (running) return;
+  running = true;
+  try {
+    let item;
+    while ((item = queue.find((q) => q.status === "menunggu"))) {
+      try { await runItem(item); } catch (e) { item.status = "gagal"; item.error = e.message; writeLog(`Antrean gagal (${item.name}): ${e.message}`); }
+      finalizeItem(item);
+      cur = null;
+      broadcastQueue();
+    }
+  } finally {
+    running = false; cur = null;
+    broadcastQueue(); writeStatus();
+    if (project) setTimeout(reloadEngineAndProject, 300);
+  }
+}
+
+// Pindai folder pantau: ZIP dianggap lengkap bila ukurannya tidak berubah antar dua pindaian
+const seenSize = new Map();
+function scanInbox() {
+  let names;
+  try { names = fs.readdirSync(inboxDir()); } catch { return; }
+  for (const n of names) {
+    if (!/\.zip$/i.test(n)) continue;
+    const p = path.join(inboxDir(), n);
+    let st; try { st = fs.statSync(p); } catch { continue; }
+    if (!st.isFile() || st.size === 0) continue;
+    if (seenSize.get(p) !== st.size) { seenSize.set(p, st.size); continue; }
+    seenSize.delete(p);
+    const dest = path.join(sub("Diproses"), n);
+    try {
+      fs.rmSync(dest, { force: true });
+      fs.renameSync(p, dest);
+      const sc = p.replace(/\.zip$/i, ".json");
+      if (fs.existsSync(sc)) fs.renameSync(sc, dest.replace(/\.zip$/i, ".json"));
+    } catch { continue; } // masih dipakai proses lain; coba lagi nanti
+    enqueue(dest, "inbox");
+  }
+}
+
+ipcMain.handle("queue-pick", async () => {
+  const r = await dialog.showOpenDialog(ui, { title: "Tambah ZIP ke antrean", properties: ["openFile", "multiSelections"], filters: [{ name: "ZIP", extensions: ["zip"] }] });
+  return r.canceled ? [] : r.filePaths;
+});
+ipcMain.handle("queue-add", (_e, paths) => { let n = 0; for (const p of paths || []) if (enqueue(p, "ui")) n++; return n; });
+ipcMain.handle("queue-get", () => queue.map(publicItem));
+ipcMain.handle("queue-clear", () => { queue = queue.filter((q) => q.status === "menunggu" || q.status === "memuat" || q.status === "merender"); broadcastQueue(); });
+ipcMain.handle("queue-cancel-item", (_e, id) => {
+  const q = queue.find((x) => x.id === id);
+  if (!q) return;
+  if (q.status === "menunggu") { q.status = "dibatalkan"; broadcastQueue(); }
+  else if (q.status === "merender") call("cancel");
+});
+ipcMain.handle("open-inbox", () => { ensureInbox(); return shell.openPath(inboxDir()); });
+ipcMain.handle("inbox-path", () => inboxDir());
+
+function zipsFromArgs(argv) { return argv.slice(1).filter((a) => /\.zip$/i.test(a) && fs.existsSync(a)).map((a) => path.resolve(a)); }
 
 // ---------- Jendela ----------
 function createUi() {
@@ -427,7 +602,10 @@ function createUi() {
   ui.on("closed", () => { ui = null; app.quit(); });
 }
 
-app.on("second-instance", () => { if (ui) { if (ui.isMinimized()) ui.restore(); ui.focus(); } });
+app.on("second-instance", (_e, argv) => {
+  if (ui) { if (ui.isMinimized()) ui.restore(); ui.focus(); }
+  for (const z of zipsFromArgs(argv.slice(0))) enqueue(z, "cli");
+});
 app.on("before-quit", () => { app.isQuitting = true; });
 app.on("window-all-closed", () => app.quit());
 
@@ -440,4 +618,8 @@ app.whenReady().then(async () => {
   });
   createUi();
   createEngine();
+  ensureInbox();
+  writeStatus();
+  setInterval(scanInbox, 3000);
+  for (const z of zipsFromArgs(process.argv)) enqueue(z, "cli");
 });

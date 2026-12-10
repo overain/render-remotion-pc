@@ -191,6 +191,32 @@ window.rrm.onEvent((o) => {
   }
 });
 
+// ---------- Antrean ----------
+const stLabel = { menunggu: "Menunggu", memuat: "Memuat…", merender: "Merender", selesai: "Selesai", gagal: "Gagal", dibatalkan: "Dibatalkan" };
+function renderQueue(list) {
+  const box = $("qList");
+  box.innerHTML = "";
+  if (!list.length) { const d = document.createElement("div"); d.className = "sub"; d.textContent = "Belum ada. ZIP yang dimasukkan ke folder antrean otomatis dirender."; box.appendChild(d); return; }
+  for (const q of list) {
+    const it = document.createElement("div"); it.className = "qitem";
+    const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = q.name;
+    const st = document.createElement("div");
+    st.className = "st " + (q.status === "selesai" ? "ok" : q.status === "gagal" ? "bad" : q.status === "merender" || q.status === "memuat" ? "run" : "");
+    let t = stLabel[q.status] || q.status;
+    if (q.status === "merender") t += ` ${q.current} · ${Math.floor(q.progress * 100)}%` + (q.compsAll > 1 ? ` (${q.comps + 1}/${q.compsAll})` : "");
+    st.textContent = t;
+    it.appendChild(nm); it.appendChild(st);
+    if (q.status === "merender") { const b = document.createElement("div"); b.className = "qb"; const f = document.createElement("div"); f.style.width = q.progress * 100 + "%"; b.appendChild(f); it.appendChild(b); }
+    if (q.error) { const e = document.createElement("div"); e.className = "sub"; e.style.color = "var(--bad)"; e.textContent = q.error; it.appendChild(e); }
+    if (q.files && q.files.length) { const e = document.createElement("div"); e.className = "sub"; e.textContent = q.files.join("\n"); e.style.whiteSpace = "pre-wrap"; it.appendChild(e); }
+    box.appendChild(it);
+  }
+}
+window.rrm.onQueue(renderQueue);
+$("qAdd").onclick = async () => { const p = await window.rrm.queuePick(); if (p.length) window.rrm.queueAdd(p); };
+$("qInbox").onclick = () => window.rrm.openInbox();
+$("qClear").onclick = () => window.rrm.queueClear();
+
 // ---------- Mulai ----------
 (async () => {
   settings = await window.rrm.getSettings();
@@ -201,4 +227,6 @@ window.rrm.onEvent((o) => {
   $("license").value = settings.licenseKey || "";
   $("outDir").value = settings.outDir;
   setView("drop");
+  $("inboxInfo").textContent = "Folder pantau: " + (await window.rrm.inboxPath());
+  renderQueue(await window.rrm.queueGet());
 })();

@@ -29,6 +29,30 @@ npm start        # jalankan langsung
 npm run dist     # hasil di dist/ (jalankan di Windows)
 ```
 
+
+## Antrean dan perintah lewat Claude
+
+Aplikasi punya **folder pantau**: `Dokumen\Render Remotion PC\Antrean`. ZIP apa pun yang masuk ke sana otomatis diantrekan dan dirender satu per satu (selama aplikasi terbuka).
+
+```
+Antrean\
+├── nama.zip            ← taruh ZIP di sini (opsional: nama.json di sebelahnya)
+├── Hasil\              ← MP4 hasil + nama.result.json (status, daftar file, error)
+├── Selesai\            ← ZIP yang berhasil
+├── Gagal\              ← ZIP yang gagal
+└── status.json         ← keadaan antrean terkini
+```
+
+`nama.json` (opsional) mengatur satu ZIP. Semua kunci boleh dihilangkan; bawaannya komposisi pertama dengan pengaturan terakhir di aplikasi:
+
+```json
+{ "compositionId": "Hello", "scale": 0.75, "quality": "high", "light": false, "muted": false, "frameRange": [0, 299] }
+```
+
+`"compositionId": "all"` merender semua komposisi dalam ZIP. Cara lain memasukkan ke antrean: tombol **Tambah ZIP** di aplikasi, atau menjalankan `RenderRemotionPC.exe "C:\path\video.zip"` (jika aplikasi sudah terbuka, ZIP ditambahkan ke antrean yang sama).
+
+Agar Claude bisa memerintahkan render: di aplikasi desktop Claude, pilih **Add folder** dan hubungkan folder `Antrean` di atas. Setelah itu cukup bilang "render di RemotionPC" — Claude menaruh ZIP ke folder itu, lalu membaca `status.json` dan `Hasil\*.result.json`.
+
 ## Memperbarui mesin render
 
 Setelah `engine/` di repo HP diperbarui:
