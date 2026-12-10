@@ -1,0 +1,47 @@
+name: Build EXE
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Pasang dependensi
+        run: npm install --no-audit --no-fund
+
+      - name: Build exe (portable + installer)
+        run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RenderRemotionPC-exe
+          path: |
+            dist/*.exe
+          if-no-files-found: error
+
+      - name: Lampirkan ke GitHub Release
+        if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Render Remotion PC $TAG" --notes "Versi PC (Windows) dari Render Remotion Mobile."
+          gh release upload "$TAG" dist/*.exe --clobber
