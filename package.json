@@ -1,6 +1,6 @@
 {
   "name": "render-remotion-pc",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Render ZIP proyek Remotion menjadi MP4 di PC (Windows). Versi PC dari Render Remotion Mobile.",
   "author": "overain",
   "private": true,
@@ -11,7 +11,8 @@
     "dist": "electron-builder --win --x64 --publish never"
   },
   "dependencies": {
-    "yauzl": "^3.2.0"
+    "yauzl": "^3.2.0",
+    "mediabunny": "^1.66.8"
   },
   "devDependencies": {
     "electron": "^45.7.0",
@@ -20,17 +21,49 @@
   "build": {
     "appId": "com.overain.renderremotionpc",
     "productName": "Render Remotion PC",
-    "directories": { "output": "dist" },
-    "files": ["main.js", "preload-engine.js", "preload-ui.js", "ui/**/*", "package.json"],
-    "extraResources": [{ "from": "engine", "to": "engine" }],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "merge.js",
+      "updater.js",
+      "preload-engine.js",
+      "preload-ui.js",
+      "ui/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "engine",
+        "to": "engine"
+      }
+    ],
     "asar": true,
     "win": {
       "target": [
-        { "target": "portable", "arch": ["x64"] },
-        { "target": "nsis", "arch": ["x64"] }
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
       ]
     },
-    "portable": { "artifactName": "RenderRemotionPC-${version}-portable.${ext}" },
-    "nsis": { "artifactName": "RenderRemotionPC-${version}-setup.${ext}", "oneClick": false, "allowToChangeInstallationDirectory": true, "perMachine": false }
+    "portable": {
+      "artifactName": "RenderRemotionPC-${version}-portable.${ext}"
+    },
+    "nsis": {
+      "artifactName": "RenderRemotionPC-${version}-setup.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false
+    }
   }
 }

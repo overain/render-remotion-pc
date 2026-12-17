@@ -33,7 +33,7 @@ jobs:
         with:
           name: RenderRemotionPC-exe
           path: |
-            dist/*.exe
+            dist/RenderRemotionPC-*.exe
           if-no-files-found: error
 
       - name: Lampirkan ke GitHub Release
@@ -43,5 +43,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.release.tag_name || github.ref_name }}
         run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Render Remotion PC $TAG" --notes "Versi PC (Windows) dari Render Remotion Mobile."
-          gh release upload "$TAG" dist/*.exe --clobber
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Render Remotion PC $TAG" --notes "Render Remotion PC $TAG. Unduh -portable.exe (tanpa instalasi) atau -setup.exe (installer). Mulai 1.1.0 aplikasi bisa memperbarui dirinya sendiri."
+          gh release upload "$TAG" dist/RenderRemotionPC-*.exe --clobber

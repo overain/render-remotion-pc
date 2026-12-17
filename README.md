@@ -16,10 +16,19 @@ Tidak perlu memasang Node, Chrome, atau FFmpeg untuk memakai .exe.
 1. Buat repo baru (mis. `Render-Remotion-PC`) dan unggah seluruh isi folder ini.
 2. Tab **Actions** → workflow **Build EXE** berjalan otomatis (atau *Run workflow*).
 3. Setelah ±5 menit unduh artefak **RenderRemotionPC-exe**:
-   - `RenderRemotionPC-1.0.0-portable.exe` — satu file, langsung jalan (tanpa instalasi)
-   - `RenderRemotionPC-1.0.0-nsis.exe` — installer (startup lebih cepat)
+   - `RenderRemotionPC-<versi>-portable.exe` — satu file, langsung jalan (tanpa instalasi)
+   - `RenderRemotionPC-<versi>-setup.exe` — installer (startup lebih cepat)
 
-Untuk melampirkan ke Release: buat tag `v1.0.0` (atau publish release), .exe ikut terunggah.
+Untuk rilis: naikkan `version` di `package.json`, lalu buat tag `v<versi>` (mis. `v1.1.0`). Workflow membuat GitHub Release dan melampirkan kedua .exe.
+
+## Pembaruan langsung dari aplikasi (sejak 1.1.0)
+
+Aplikasi memeriksa GitHub Release terbaru saat dibuka (bisa dimatikan di **Pengaturan › Pembaruan**). Jika ada versi baru, muncul banner **Perbarui sekarang**:
+- **Portable**: file .exe baru diunduh lalu menggantikan .exe lama di tempat yang sama, kemudian aplikasi terbuka lagi.
+- **Installer**: installer baru diunduh dan dipasang diam-diam di folder yang sama, kemudian aplikasi terbuka lagi.
+
+Pembaruan ditolak selama render berjalan. Antrean dan riwayat hasil tetap tersimpan.
+Versi 1.0.0 belum punya fitur ini, jadi dari 1.0.0 cukup unduh 1.1.0 sekali secara manual (installer 1.1.0 menimpa instalasi lama).
 
 ## Build lokal (opsional)
 
@@ -46,10 +55,14 @@ Antrean\
 `nama.json` (opsional) mengatur satu ZIP. Semua kunci boleh dihilangkan; bawaannya komposisi pertama dengan pengaturan terakhir di aplikasi:
 
 ```json
-{ "compositionId": "Hello", "scale": 0.75, "quality": "high", "light": false, "muted": false, "frameRange": [0, 299] }
+{ "compositionId": "Hello", "scale": 0.75, "quality": "high", "light": false, "muted": false, "frameRange": [0, 299], "parallel": 3, "folder": "Roblox" }
 ```
 
+`"parallel"` mengatur jumlah jalur render paralel untuk ZIP itu (`1` = cara lama, satu jalur). `"folder"` memakai nama folder favorit dari Pengaturan (atau path lengkap).
+
 `"compositionId": "all"` merender semua komposisi, `["A","B"]` merender beberapa, `"outDir"` mengganti folder hasil untuk ZIP itu. Cara lain memasukkan ke antrean: tombol **Tambah ZIP** di aplikasi, atau menjalankan `RenderRemotionPC.exe "C:\path\video.zip"` (jika aplikasi sudah terbuka, ZIP ditambahkan ke antrean yang sama).
+
+ZIP dari folder pantau langsung dirender. ZIP yang diseret ke aplikasi atau lewat **Tambah ZIP** menunggu sampai tombol **Mulai** ditekan.
 
 Agar Claude bisa memerintahkan render: di aplikasi desktop Claude, pilih **Add folder** dan hubungkan folder `Antrean` di atas. Setelah itu cukup bilang "render di RemotionPC" — Claude menaruh ZIP ke folder itu, lalu membaca `status.json` dan `Hasil\*.result.json`.
 
@@ -63,14 +76,21 @@ npm run sync-engine -- ../Render-Remotion-Mobile
 
 ## Memakai aplikasi
 
-- **Proyek**: seret ZIP ke jendela atau pilih file. Pilih satu atau beberapa komposisi, resolusi, kualitas, efek ringan, audio, dan folder hasil, lalu **Render sekarang** atau **Tambah ke antrean**. Proyek bisa ditutup atau diganti kapan saja.
-- **Antrean**: seret beberapa ZIP sekaligus, ubah urutan dengan menyeret baris, ubah folder hasil per item, hapus, batalkan, atau ulangi. Folder hasil antrean dan komposisi bawaan (pertama/semua) diatur di atas tabel.
-- **Status bar** di bawah selalu menampilkan render yang berjalan dengan tombol **Jeda/Lanjutkan** dan **Batalkan**.
-- **Log** dan **Pengaturan** ada di sidebar. Log lengkap: `%APPDATA%\Render Remotion PC\render.log`.
+- **Proyek**: seret ZIP ke jendela atau pilih file. Pilih komposisi, resolusi, kualitas, jalur paralel, efek ringan, audio, dan **Simpan ke**, lalu **Render sekarang** atau **Tambah ke antrean**. Hasil dari Render sekarang tampil di **Hasil render satuan** dengan tombol Putar, Tampilkan di folder, Render ulang, dan Hapus.
+- **Antrean**: seret beberapa ZIP sekaligus. ZIP menunggu (status *Siap*) sampai **Mulai** ditekan, atau tekan ▶ di satu item. Urutan bisa diubah dengan menyeret, folder hasil dipilih per item dari daftar folder favorit.
+- **Hapus** menawarkan dua pilihan: hapus dari daftar saja, atau sekaligus membuang video ke Recycle Bin.
+- **Folder favorit** (Pengaturan): simpan beberapa folder bernama (mis. Roblox, Sejarah, Bola). Semua menu *Simpan ke* menampilkannya; bisa diubah nama/direktorinya atau dihapus.
+- **Status bar** selalu menampilkan render yang berjalan dengan **Jeda/Lanjutkan** dan **Batalkan**.
+- Log lengkap: `%APPDATA%\Render Remotion PC\render.log` (atau `%APPDATA%\render-remotion-pc`).
 
-Hal yang berbeda dari versi HP: render satu kali jalan (tanpa segmen), audio langsung digabung ke MP4,
-tidak ada penjaga suhu/layar overlay. Encoder memakai hardware bila PC mendukung (GPU Intel/NVIDIA/AMD), jika tidak memakai software.
+## Render paralel
+
+Satu komposisi dibagi per rentang frame ke beberapa mesin render sekaligus (bawaan: otomatis sesuai jumlah core dan RAM, maks. 4; bisa diatur 1–8). Video tiap jalur dirender tanpa suara, audio dirender sekali untuk seluruh video, lalu semuanya digabung tanpa encode ulang (`merge.js`, mediabunny). Format ZIP tidak berubah.
+
+Jika satu jalur gagal/crash atau potongan tidak cocok, komposisi itu otomatis dirender ulang dengan 1 jalur. Proyek yang menghitung keadaan dari frame sebelumnya (simulasi bertahap, `Math.random()` tanpa seed) sebaiknya diberi `"parallel": 1`.
+
+Encoder memakai hardware bila PC mendukung (GPU Intel/NVIDIA/AMD), jika tidak memakai software.
 
 ## Persyaratan
 
-Windows 10/11 64-bit. RAM 8 GB cukup untuk Shorts 1080×1920; untuk video panjang atau adegan three.js berat, pakai skala 75%/50% bila mesin berhenti mendadak.
+Windows 10/11 64-bit. RAM 8 GB cukup untuk Shorts 1080×1920 (setiap jalur paralel butuh RAM sendiri, jadi kurangi jalur jika mesin sering berhenti); untuk video panjang atau adegan three.js berat, pakai skala 75%/50% bila mesin berhenti mendadak.
